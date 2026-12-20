@@ -1,0 +1,133 @@
+---
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PDF Downloads</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      color: #1f2328;
+      background: #f6f8fa;
+      line-height: 1.4;
+    }
+    .wrap { max-width: 920px; margin: 24px auto; padding: 0 16px 40px; }
+    header { margin-bottom: 16px; }
+    h1 { margin: 0 0 6px; font-size: 1.4rem; }
+    .meta { margin: 0 0 12px; color: #59636e; font-size: 0.9rem; }
+    #search {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #d0d7de;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+    .list {
+      margin: 16px 0 0;
+      padding: 0;
+      list-style: none;
+      background: #fff;
+      border: 1px solid #d0d7de;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-bottom: 1px solid #d0d7de;
+    }
+    .item:last-child { border-bottom: 0; }
+    .item:hover { background: #f6f8fa; }
+    .name {
+      display: flex;
+      gap: 10px;
+      min-width: 0;
+      font-size: 0.93rem;
+      word-break: break-word;
+    }
+    .num { color: #59636e; min-width: 24px; text-align: right; }
+    .actions { display: flex; gap: 8px; flex-shrink: 0; }
+    .btn {
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      text-decoration: none;
+      border: 1px solid #d0d7de;
+      white-space: nowrap;
+    }
+    .btn-open { color: #1f2328; background: #fff; }
+    .btn-open:hover { background: #eef1f4; }
+    .btn-dl { color: #fff; background: #0969da; border-color: #0969da; }
+    .btn-dl:hover { background: #0757b8; }
+    .empty { padding: 20px; text-align: center; color: #59636e; }
+    @media (max-width: 600px) {
+      .item { flex-direction: column; align-items: flex-start; }
+      .actions { width: 100%; }
+      .btn { flex: 1; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+  {% assign pdfs = "" | split: "" %}
+  {% for file in site.static_files %}
+    {% assign ext = file.extname | downcase %}
+    {% if ext == ".pdf" %}
+      {% assign pdfs = pdfs | push: file %}
+    {% endif %}
+  {% endfor %}
+  {% assign pdfs = pdfs | sort: "name" %}
+
+  <div class="wrap">
+    <header>
+      <h1>PDF Library</h1>
+      <p class="meta" id="count">{{ pdfs.size }} PDF(s)</p>
+      <input id="search" type="search" placeholder="Search by filename..." autocomplete="off" />
+    </header>
+
+    <ul class="list" id="pdf-list">
+      {% for file in pdfs %}
+        {% assign rel_path = file.path | remove_first: "/" %}
+        {% assign pdf_href = rel_path | uri_escape %}
+        <li class="item" data-name="{{ rel_path | downcase | xml_escape }}">
+          <span class="name">
+            <span class="num">{{ forloop.index }}.</span>
+            <span>{{ rel_path | xml_escape }}</span>
+          </span>
+          <span class="actions">
+            <a class="btn btn-open" href="{{ pdf_href }}" target="_blank" rel="noopener">Open</a>
+            <a class="btn btn-dl" href="{{ pdf_href }}" download="{{ file.name | xml_escape }}">Download</a>
+          </span>
+        </li>
+      {% else %}
+        <li class="empty">No PDFs found in this repository yet.</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <script>
+    const search = document.getElementById("search");
+    const items = Array.from(document.querySelectorAll(".item"));
+    const count = document.getElementById("count");
+
+    search.addEventListener("input", () => {
+      const q = search.value.trim().toLowerCase();
+      let shown = 0;
+      items.forEach((li) => {
+        const match = li.dataset.name.includes(q);
+        li.style.display = match ? "" : "none";
+        if (match) shown++;
+      });
+      count.textContent = q ? shown + " of " + items.length + " PDF(s)" : items.length + " PDF(s)";
+    });
+  </script>
+</body>
+</html>

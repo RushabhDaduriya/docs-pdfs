@@ -77,39 +77,45 @@
   </style>
 </head>
 <body>
-  {% assign pdfs = "" | split: "" %}
-  {% for file in site.static_files %}
+  {% assign sorted_files = site.static_files | sort: "name" %}
+  {% assign pdf_count = 0 %}
+  {% for file in sorted_files %}
     {% assign ext = file.extname | downcase %}
     {% if ext == ".pdf" %}
-      {% assign pdfs = pdfs | push: file %}
+      {% assign pdf_count = pdf_count | plus: 1 %}
     {% endif %}
   {% endfor %}
-  {% assign pdfs = pdfs | sort: "name" %}
 
   <div class="wrap">
     <header>
       <h1>PDF Library</h1>
-      <p class="meta" id="count">{{ pdfs.size }} PDF(s)</p>
+      <p class="meta" id="count">{{ pdf_count }} PDF(s)</p>
       <input id="search" type="search" placeholder="Search by filename..." autocomplete="off" />
     </header>
 
     <ul class="list" id="pdf-list">
-      {% for file in pdfs %}
-        {% assign rel_path = file.path | remove_first: "/" %}
-        {% assign pdf_href = rel_path | uri_escape %}
-        <li class="item" data-name="{{ rel_path | downcase | xml_escape }}">
-          <span class="name">
-            <span class="num">{{ forloop.index }}.</span>
-            <span>{{ rel_path | xml_escape }}</span>
-          </span>
-          <span class="actions">
-            <a class="btn btn-open" href="{{ pdf_href }}" target="_blank" rel="noopener">Open</a>
-            <a class="btn btn-dl" href="{{ pdf_href }}" download="{{ file.name | xml_escape }}">Download</a>
-          </span>
-        </li>
-      {% else %}
-        <li class="empty">No PDFs found in this repository yet.</li>
+      {% assign row_num = 0 %}
+      {% for file in sorted_files %}
+        {% assign ext = file.extname | downcase %}
+        {% if ext == ".pdf" %}
+          {% assign row_num = row_num | plus: 1 %}
+          {% assign rel_path = file.path | remove_first: "/" %}
+          {% assign pdf_href = rel_path | replace: "%", "%25" | replace: " ", "%20" | replace: "#", "%23" | replace: "?", "%3F" | escape %}
+          <li class="item" data-name="{{ rel_path | downcase | escape }}">
+            <span class="name">
+              <span class="num">{{ row_num }}.</span>
+              <span>{{ rel_path | escape }}</span>
+            </span>
+            <span class="actions">
+              <a class="btn btn-open" href="{{ pdf_href }}" target="_blank" rel="noopener">Open</a>
+              <a class="btn btn-dl" href="{{ pdf_href }}" download="{{ file.name | escape }}">Download</a>
+            </span>
+          </li>
+        {% endif %}
       {% endfor %}
+      {% if pdf_count == 0 %}
+        <li class="empty">No PDFs found yet (GitHub Pages scanned {{ site.static_files.size }} file(s)).</li>
+      {% endif %}
     </ul>
   </div>
 
